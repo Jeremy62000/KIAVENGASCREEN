@@ -16,7 +16,7 @@ class MainActivity : Activity() {
         web = WebView(this)
         bridge = Bridge(this, web)
         web.apply {
-            setBackgroundColor(Color.parseColor("#0f1319"))
+            setBackgroundColor(Color.parseColor("#09090a"))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
@@ -40,5 +40,8 @@ class MainActivity : Activity() {
     }
     override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) hideBars() }
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() { if (web.canGoBack()) web.goBack() else super.onBackPressed() }
+    override fun onBackPressed() {
+        // Retour : ferme d'abord la page ou la fenêtre ouverte dans l'appli
+        web.evaluateJavascript("window.__back&&window.__back()") { r -> if (r != "true") moveTaskToBack(true) }
+    }
 }

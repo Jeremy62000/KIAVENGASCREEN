@@ -12,6 +12,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
 import android.view.WindowManager
 import android.webkit.WebView
 import android.webkit.JavascriptInterface
@@ -28,7 +30,12 @@ class Bridge(private val a: Activity, private val web: WebView) {
             val br = if (l.hasBearing()) l.bearing.toDouble() else -1.0
             val alt = if (l.hasAltitude()) l.altitude.toString() else "null"
             val acc = if (l.hasAccuracy()) l.accuracy.toDouble() else 99.0
-            web.post { web.evaluateJavascript("window.__gps&&window.__gps($sp,$br,$alt,$acc)", null) }
+            // Heure exacte des satellites : écart (ms) entre l'heure GPS et l'horloge de l'écran
+            val age = (SystemClock.elapsedRealtimeNanos() - l.elapsedRealtimeNanos) / 1_000_000L
+            val off = if (l.provider == LocationManager.GPS_PROVIDER && l.time > 1_600_000_000_000L)
+                (l.time + age - System.currentTimeMillis()).toString() else "null"
+            val js = "window.__gps&&window.__gps($sp,$br,$alt,$acc,${l.latitude},${l.longitude},$off)"
+            web.post { web.evaluateJavascript(js, null) }
         }
         @Deprecated("Deprecated in Java") override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
         override fun onProviderEnabled(p: String) {}
@@ -80,6 +87,12 @@ class Bridge(private val a: Activity, private val web: WebView) {
         val o = ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.PNG, 100, o)
         Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP)
     } catch (e: Exception) { "" }
+
+    /** Ouvre les réglages Android de la date et de l'heure. */
+    @JavascriptInterface
+    fun openDateSettings() {
+        a.runOnUiThread { try { a.startActivity(Intent(Settings.ACTION_DATE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) {} }
+    }
 
     @JavascriptInterface
     fun keepOn(on: Boolean) {
