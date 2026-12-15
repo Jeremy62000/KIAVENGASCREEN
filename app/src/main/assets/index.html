@@ -219,6 +219,7 @@ ICONS.grid='<path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"/>';
 
 (function(){
 var N=null;try{N=window.VengaNative||null}catch(e){}
+var APPV="5.1",pendingUpd=false;
 function $(s,r){return(r||document).querySelector(s)}
 function h(t,a){var e=document.createElement(t);
  if(a)for(var k in a){var v=a[k];if(v==null||v===false)continue;
@@ -412,7 +413,8 @@ var cur=null,PAGES={};
 $("#back").appendChild(ic("back"));$("#back").appendChild(document.createTextNode("Accueil"));$("#back").onclick=closePage;
 function openPage(id){cur=id;var p=PAGES[id];$("#ptitle").textContent=p.t;clear($("#pact"));clear($("#pb"));p.r($("#pb"),$("#pact"));$("#page").className="on";$("#pb").scrollTop=0}
 function rerender(){if(!cur)return;var y=$("#pb").scrollTop;clear($("#pact"));clear($("#pb"));PAGES[cur].r($("#pb"),$("#pact"));$("#pb").scrollTop=y}
-function closePage(){cur=null;$("#page").className="";renderHome()}
+function closePage(){cur=null;$("#page").className="";if(pendingUpd&&N&&N.reload){save();N.reload();return}renderHome()}
+window.__updated=function(){if(!N||!N.reload)return;if(!cur&&!$("#sheet").className){save();N.reload()}else{pendingUpd=true;toast("Mise à jour téléchargée : elle s’applique en revenant à l’accueil")}};
 window.__back=function(){if($("#sheet").className){closeSheet();return true}if(cur){closePage();return true}return false};
 
 /* ---- Trajet ---- */
@@ -563,7 +565,12 @@ PAGES.set={t:"Réglages",r:function(b){
  tk.i.onchange=function(){var v=pnum(tk.i.value);if(v>10&&v<150){cfg.veh.tank=v;save()}};
  dc.i.onchange=function(){var v=pnum(dc.i.value);if(v>2&&v<15){cfg.veh.defc=v;save()}};
  var veh=h("div",{class:"tile card"},h("h3",null,"Véhicule"),vn.el,h("div",{class:"two"},tk.el,dc.el),h("p",{class:"note",style:"margin-top:.7rem"},"La conso de départ sert tant qu’il n’y a pas assez de passages à la pompe."));
- put(b,h("div",{class:"cols"},h("div",{class:"col"},clock,look),h("div",{class:"col"},scs,veh)));liveSet()}};
+ var src="";try{src=N&&N.uiSource?N.uiSource():""}catch(e){}
+ var upd=h("div",{class:"tile card"},h("h3",null,"Mises à jour"),
+  h("div",{class:"row"},h("div",{class:"t"},h("b",null,"Interface version "+APPV),h("small",null,src==="maj"?"Mise à jour téléchargée depuis GitHub":"Version installée avec l’appli"))),
+  h("p",{class:"note",style:"margin-top:.4rem"},"Dès que l’écran a internet (Wi-Fi ou partage de connexion du téléphone), l’appli récupère toute seule la dernière version. Rien à réinstaller."),
+  src==="maj"&&N&&N.resetUi?h("div",{class:"btns",style:"margin-top:.8rem"},confirmBtn("Revenir à la version d’origine",function(){save();N.resetUi()},"btn sm")):null);
+ put(b,h("div",{class:"cols"},h("div",{class:"col"},clock,look),h("div",{class:"col"},scs,veh,upd)));liveSet()}};
 function liveSet(){if(cur!=="set")return;var d=L(),cs=clockState(),e=clear($("#sstate"));$("#stime").textContent=hm(d,true);
  e.appendChild(h("span",{class:"dot "+cs.k}));e.appendChild(document.createTextNode(cs.t+" · "+DAY[d.getUTCDay()]+" "+d.getUTCDate()+" "+MOL[d.getUTCMonth()]+" "+d.getUTCFullYear()))}
 
@@ -592,6 +599,7 @@ applyTheme();fit();renderHome();
 try{N&&N.keepOn&&N.keepOn(cfg.keepOn)}catch(e){}
 window.__gpsStart();
 if(dirty)save();
+try{N&&N.ready&&N.ready()}catch(e){}
 })();
 </script>
 </body></html>

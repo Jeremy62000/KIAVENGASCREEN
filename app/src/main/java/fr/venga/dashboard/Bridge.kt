@@ -24,6 +24,23 @@ import java.io.ByteArrayOutputStream
 /** Pont JS <-> Android : lancer une autre appli (Auto Link, Android Auto...) depuis le dashboard. */
 class Bridge(private val a: Activity, private val web: WebView) {
     private var gpsOn = false
+    @Volatile var isReady = false
+
+    /** Appelé par la page quand elle a bien démarré. */
+    @JavascriptInterface
+    fun ready() { isReady = true }
+
+    /** Recharge l'interface (après une mise à jour téléchargée). */
+    @JavascriptInterface
+    fun reload() { a.runOnUiThread { (a as? MainActivity)?.loadUi() } }
+
+    /** "maj" si l'interface vient d'une mise à jour téléchargée, sinon "origine". */
+    @JavascriptInterface
+    fun uiSource(): String = if ((a as? MainActivity)?.cacheFile()?.exists() == true) "maj" else "origine"
+
+    /** Supprime la mise à jour téléchargée et revient à l'interface d'origine. */
+    @JavascriptInterface
+    fun resetUi() { a.runOnUiThread { (a as? MainActivity)?.let { it.cacheFile().delete(); it.loadUi() } } }
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) {
             val sp = if (l.hasSpeed()) l.speed * 3.6 else -1.0

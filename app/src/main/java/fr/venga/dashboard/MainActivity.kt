@@ -3,13 +3,33 @@ package fr.venga.dashboard
 import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.WindowManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebViewClient
+import java.io.File
+import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var bridge: Bridge
+    private val ui = Handler(Looper.getMainLooper())
+    private var lastCheck = 0L
+
+    companion object {
+        /** Interface publiée sur GitHub : l'appli la télécharge toute seule quand il y a internet. */
+        const val UPDATE_URL = "https://raw.githubusercontent.com/Jeremy62000/KIAVENGASCREEN/main/app/src/main/assets/index.html"
+        const val PAGE = "file:///android_asset/index.html"
+    }
+
+    fun cacheFile() = File(filesDir, "index.html")
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -20,13 +40,60 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
-            settings.blockNetworkLoads = true // 100 % hors ligne
+            settings.blockNetworkLoads = true // la page elle-même reste 100 % hors ligne
             addJavascriptInterface(bridge, "VengaNative")
-            loadUrl("file:///android_asset/index.html")
+            webViewClient = object : WebViewClient() {
+                // Même adresse qu'avant (donc mêmes données enregistrées), mais contenu
+                // pris dans la version téléchargée si elle existe.
+                override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                    val f = cacheFile()
+                    if (r.url.toString().startsWith(PAGE) && f.exists() && f.length() > 20000)
+                        return WebResourceResponse("text/html", "utf-8", FileInputStream(f))
+                    return null
+                }
+            }
         }
         setContentView(web)
         hideBars()
+        loadUi()
     }
+
+    /** Charge l'interface ; si la version téléchargée ne démarre pas en 10 s, on revient à celle d'origine. */
+    fun loadUi() {
+        bridge.isReady = false
+        web.loadUrl(PAGE)
+        ui.postDelayed({
+            if (!bridge.isReady && cacheFile().exists()) { cacheFile().delete(); web.loadUrl(PAGE) }
+        }, 10000)
+    }
+
+    /** Télécharge la dernière interface depuis GitHub (au plus toutes les 30 min). */
+    private fun checkUpdate() {
+        val now = System.currentTimeMillis()
+        if (now - lastCheck < 30 * 60 * 1000L) return
+        lastCheck = now
+        Thread {
+            try {
+                val c = URL(UPDATE_URL + "?t=" + now).openConnection() as HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 20000; c.useCaches = false
+                if (c.responseCode == 200) {
+                    val txt = c.inputStream.bufferedReader(Charsets.UTF_8).readText()
+                    if (txt.length > 20000 && txt.contains("</html>") && txt.contains("VengaNative")) {
+                        val f = cacheFile()
+                        val old = if (f.exists()) f.readText() else assets.open("index.html").bufferedReader(Charsets.UTF_8).readText()
+                        if (txt != old) {
+                            val tmp = File(filesDir, "index.tmp"); tmp.writeText(txt)
+                            if (!tmp.renameTo(f)) { f.writeText(txt); tmp.delete() }
+                            ui.post { web.evaluateJavascript("window.__updated&&window.__updated()", null) }
+                        }
+                    }
+                }
+                c.disconnect()
+            } catch (e: Exception) { /* pas d'internet : on garde la version actuelle */ }
+        }.start()
+    }
+
+    override fun onResume() { super.onResume(); checkUpdate() }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         web.evaluateJavascript("window.__gpsStart&&window.__gpsStart()", null)
