@@ -219,7 +219,7 @@ ICONS.grid='<path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"/>';
 
 (function(){
 var N=null;try{N=window.VengaNative||null}catch(e){}
-var APPV="5.4",pendingUpd=false;
+var APPV="5.5",pendingUpd=false;
 function $(s,r){return(r||document).querySelector(s)}
 function h(t,a){var e=document.createElement(t);
  if(a)for(var k in a){var v=a[k];if(v==null||v===false)continue;
@@ -583,7 +583,7 @@ PAGES.set={t:"Réglages",r:function(b){
   h("div",{class:"btns"},h("button",{class:"btn sm press",onclick:openAndroidSettings},ic("gear"),"Paramètres de l’écran"),h("button",{class:"btn sm press",onclick:showAllApps},ic("grid"),"Toutes les applis")),
   h("p",{class:"note",style:"margin-top:.7rem"},"Pour revenir à l’accueil d’origine : Paramètres de l’écran → Apps & notifications → Default apps → Home app → Launcher."));
  var upd=h("div",{class:"tile card"},h("h3",null,"Mises à jour"),
-  h("div",{class:"row"},h("div",{class:"t"},h("b",null,"Interface version "+APPV),h("small",null,src==="maj"?"Mise à jour téléchargée depuis GitHub":"Version installée avec l’appli"))),
+  h("div",{class:"row"},h("div",{class:"t"},h("b",null,"Interface version "+APPV+" 🎉"),h("small",null,src==="maj"?"Mise à jour téléchargée depuis GitHub":"Version installée avec l’appli"))),
   h("p",{class:"note",style:"margin-top:.4rem"},"Dès que l’écran a internet (Wi-Fi ou partage de connexion du téléphone), l’appli récupère toute seule la dernière version. Rien à réinstaller."),
   N&&N.checkNow?h("div",{class:"btns",style:"margin-top:.8rem"},h("button",{class:"btn sm press",onclick:function(){N.checkNow();var st=$("#updst"),n=0,iv=setInterval(function(){st.textContent="Résultat : "+N.updStatus();if(++n>20||N.updStatus().indexOf("en cours")<0&&n>1)clearInterval(iv)},700)}},"Vérifier maintenant")):null,
   N&&N.checkNow?h("p",{class:"note",id:"updst",style:"margin-top:.4rem"},""):null,
