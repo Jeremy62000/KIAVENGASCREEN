@@ -34,6 +34,14 @@ class Bridge(private val a: Activity, private val web: WebView) {
     @JavascriptInterface
     fun reload() { a.runOnUiThread { (a as? MainActivity)?.loadUi() } }
 
+    /** Lance tout de suite une vérification de mise à jour. */
+    @JavascriptInterface
+    fun checkNow() { (a as? MainActivity)?.checkUpdate(true) }
+
+    /** Résultat de la dernière vérification. */
+    @JavascriptInterface
+    fun updStatus(): String = (a as? MainActivity)?.updStatus ?: ""
+
     /** "maj" si l'interface vient d'une mise à jour téléchargée, sinon "origine". */
     @JavascriptInterface
     fun uiSource(): String = if ((a as? MainActivity)?.cacheFile()?.exists() == true) "maj" else "origine"

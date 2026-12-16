@@ -67,29 +67,36 @@ class MainActivity : Activity() {
         }, 10000)
     }
 
-    /** Télécharge la dernière interface depuis GitHub (au plus toutes les 30 min). */
-    private fun checkUpdate() {
+    @Volatile var updStatus = "pas encore vérifié"
+
+    /** Télécharge la dernière interface depuis GitHub (au plus toutes les 30 min, sauf si forcé). */
+    fun checkUpdate(force: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (now - lastCheck < 30 * 60 * 1000L) return
-        lastCheck = now
+        if (!force && now - lastCheck < 30 * 60 * 1000L) return
+        updStatus = "vérification en cours…"
         Thread {
             try {
                 val c = URL(UPDATE_URL + "?t=" + now).openConnection() as HttpURLConnection
                 c.connectTimeout = 8000; c.readTimeout = 20000; c.useCaches = false
-                if (c.responseCode == 200) {
+                val code = c.responseCode
+                if (code == 200) {
                     val txt = c.inputStream.bufferedReader(Charsets.UTF_8).readText()
                     if (txt.length > 20000 && txt.contains("</html>") && txt.contains("VengaNative")) {
                         val f = cacheFile()
                         val old = if (f.exists()) f.readText() else assets.open("index.html").bufferedReader(Charsets.UTF_8).readText()
+                        lastCheck = now // on ne mémorise que les vérifications réussies
                         if (txt != old) {
                             val tmp = File(filesDir, "index.tmp"); tmp.writeText(txt)
                             if (!tmp.renameTo(f)) { f.writeText(txt); tmp.delete() }
+                            updStatus = "mise à jour téléchargée"
                             ui.post { web.evaluateJavascript("window.__updated&&window.__updated()", null) }
-                        }
-                    }
-                }
+                        } else updStatus = "déjà à jour"
+                    } else updStatus = "fichier reçu invalide"
+                } else updStatus = "erreur serveur " + code
                 c.disconnect()
-            } catch (e: Exception) { /* pas d'internet : on garde la version actuelle */ }
+            } catch (e: Exception) {
+                updStatus = "pas de connexion : " + (e.javaClass.simpleName) + " " + (e.message ?: "")
+            }
         }.start()
     }
 

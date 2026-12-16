@@ -219,7 +219,7 @@ ICONS.grid='<path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"/>';
 
 (function(){
 var N=null;try{N=window.VengaNative||null}catch(e){}
-var APPV="5.3",pendingUpd=false;
+var APPV="5.4",pendingUpd=false;
 function $(s,r){return(r||document).querySelector(s)}
 function h(t,a){var e=document.createElement(t);
  if(a)for(var k in a){var v=a[k];if(v==null||v===false)continue;
@@ -585,6 +585,8 @@ PAGES.set={t:"Réglages",r:function(b){
  var upd=h("div",{class:"tile card"},h("h3",null,"Mises à jour"),
   h("div",{class:"row"},h("div",{class:"t"},h("b",null,"Interface version "+APPV),h("small",null,src==="maj"?"Mise à jour téléchargée depuis GitHub":"Version installée avec l’appli"))),
   h("p",{class:"note",style:"margin-top:.4rem"},"Dès que l’écran a internet (Wi-Fi ou partage de connexion du téléphone), l’appli récupère toute seule la dernière version. Rien à réinstaller."),
+  N&&N.checkNow?h("div",{class:"btns",style:"margin-top:.8rem"},h("button",{class:"btn sm press",onclick:function(){N.checkNow();var st=$("#updst"),n=0,iv=setInterval(function(){st.textContent="Résultat : "+N.updStatus();if(++n>20||N.updStatus().indexOf("en cours")<0&&n>1)clearInterval(iv)},700)}},"Vérifier maintenant")):null,
+  N&&N.checkNow?h("p",{class:"note",id:"updst",style:"margin-top:.4rem"},""):null,
   src==="maj"&&N&&N.resetUi?h("div",{class:"btns",style:"margin-top:.8rem"},confirmBtn("Revenir à la version d’origine",function(){save();N.resetUi()},"btn sm")):null);
  put(b,h("div",{class:"cols"},h("div",{class:"col"},clock,look),h("div",{class:"col"},scs,andr,veh,upd)));liveSet()}};
 function liveSet(){if(cur!=="set")return;var d=L(),cs=clockState(),e=clear($("#sstate"));$("#stime").textContent=hm(d,true);
