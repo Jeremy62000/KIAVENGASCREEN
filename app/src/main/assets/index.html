@@ -219,7 +219,7 @@ ICONS.grid='<path d="M5 5h9v9H5zM18 5h9v9h-9zM5 18h9v9H5zM18 18h9v9h-9z"/>';
 
 (function(){
 var N=null;try{N=window.VengaNative||null}catch(e){}
-var APPV="5.2",pendingUpd=false;
+var APPV="5.3",pendingUpd=false;
 function $(s,r){return(r||document).querySelector(s)}
 function h(t,a){var e=document.createElement(t);
  if(a)for(var k in a){var v=a[k];if(v==null||v===false)continue;
@@ -615,6 +615,7 @@ applyTheme();fit();renderHome();
 try{N&&N.keepOn&&N.keepOn(cfg.keepOn)}catch(e){}
 window.__gpsStart();
 if(dirty)save();
+try{var sv=localStorage.getItem("venga.seenv");localStorage.setItem("venga.seenv",APPV);if(sv&&sv!==APPV)setTimeout(function(){toast("✅ Mise à jour "+APPV+" appliquée")},900)}catch(e){}
 try{N&&N.ready&&N.ready()}catch(e){}
 })();
 </script>
